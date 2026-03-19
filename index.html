@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A Message For You 💛</title>
+
+    <!-- Google Fonts: Cormorant Garamond (display) + DM Sans (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      /* ─────────────────────────────────────────────
+       CSS CUSTOM PROPERTIES
+    ───────────────────────────────────────────── */
+      :root {
+        --cream: #fdf8f0;
+        --parchment: #f5edd8;
+        --honey: #e8c96d;
+        --gold: #c9a227;
+        --warm-brown: #7a5c2e;
+        --ink: #2c2416;
+        --muted: #a89070;
+        --shadow: rgba(122, 92, 46, 0.12);
+        --shadow-deep: rgba(44, 36, 22, 0.18);
+
+        --font-display: "Cormorant Garamond", Georgia, serif;
+        --font-body: "DM Sans", sans-serif;
+
+        --radius-sm: 8px;
+        --radius-md: 16px;
+        --radius-lg: 28px;
+
+        --transition: 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* ─────────────────────────────────────────────
+       RESET & BASE
+    ───────────────────────────────────────────── */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        background-color: var(--cream);
+        color: var(--ink);
+        font-family: var(--font-body);
+        font-weight: 300;
+        line-height: 1.7;
+        min-height: 100vh;
+        overflow-x: hidden;
+        /* Subtle paper grain texture via SVG data URI */
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+      }
+
+      /* ─────────────────────────────────────────────
+       DECORATIVE BACKGROUND BLOBS
+    ───────────────────────────────────────────── */
+      .bg-blob {
+        position: fixed;
+        border-radius: 50%;
+        filter: blur(80px);
+        pointer-events: none;
+        z-index: 0;
+      }
+      .bg-blob-1 {
+        width: 500px;
+        height: 500px;
+        background: radial-gradient(circle, #f0dfa0 0%, transparent 70%);
+        top: -150px;
+        right: -150px;
+        opacity: 0.45;
+      }
+      .bg-blob-2 {
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(circle, #e8c96d 0%, transparent 70%);
+        bottom: -120px;
+        left: -120px;
+        opacity: 0.3;
+      }
+
+      /* ─────────────────────────────────────────────
+       LAYOUT WRAPPER
+    ───────────────────────────────────────────── */
+      .page-wrapper {
+        position: relative;
+        z-index: 1;
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 48px 20px 80px;
+      }
+
+      /* ─────────────────────────────────────────────
+       LOADING STATE
+    ───────────────────────────────────────────── */
+      #loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 80vh;
+        gap: 20px;
+      }
+
+      .spinner {
+        width: 44px;
+        height: 44px;
+        border: 3px solid var(--parchment);
+        border-top-color: var(--gold);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-text {
+        font-family: var(--font-display);
+        font-style: italic;
+        font-size: 1.1rem;
+        color: var(--muted);
+        letter-spacing: 0.03em;
+      }
+
+      /* ─────────────────────────────────────────────
+       MAIN CONTENT (hidden initially, fades in)
+    ───────────────────────────────────────────── */
+      #main-content {
+        display: none;
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 0.8s ease,
+          transform 0.8s ease;
+      }
+      #main-content.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* ─────────────────────────────────────────────
+       HERO / HEADER
+    ───────────────────────────────────────────── */
+      .hero {
+        text-align: center;
+        padding: 60px 0 48px;
+      }
+
+      .hero-eyebrow {
+        display: inline-block;
+        font-family: var(--font-body);
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--gold);
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border: 1px solid #e8c96d;
+        border-radius: 100px;
+        padding: 6px 18px;
+        margin-bottom: 28px;
+        animation: fadeSlideUp 0.6s ease both;
+      }
+
+      .hero-heading {
+        font-family: var(--font-display);
+        font-size: clamp(2.6rem, 7vw, 4.4rem);
+        font-weight: 300;
+        line-height: 1.15;
+        color: var(--ink);
+        letter-spacing: -0.01em;
+        animation: fadeSlideUp 0.7s ease 0.1s both;
+      }
+
+      .hero-heading em {
+        font-style: italic;
+        color: var(--warm-brown);
+      }
+
+      .hero-emoji {
+        display: block;
+        font-size: 2.2rem;
+        margin-top: 14px;
+        animation:
+          fadeSlideUp 0.7s ease 0.2s both,
+          heartbeat 2.5s ease-in-out 1.5s infinite;
+      }
+
+      @keyframes heartbeat {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.15);
+        }
+      }
+
+      /* Decorative divider */
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin: 40px 0;
+        animation: fadeSlideUp 0.7s ease 0.25s both;
+      }
+      .divider::before,
+      .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: linear-gradient(
+          to right,
+          transparent,
+          var(--honey),
+          transparent
+        );
+      }
+      .divider-icon {
+        color: var(--gold);
+        font-size: 1.1rem;
+      }
+
+      /* ─────────────────────────────────────────────
+       MESSAGE CARD
+    ───────────────────────────────────────────── */
+      .message-card {
+        background: linear-gradient(145deg, #fffef9, #fef9ed);
+        border: 1px solid rgba(232, 201, 109, 0.4);
+        border-radius: var(--radius-lg);
+        padding: 44px 40px;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.9) inset,
+          0 8px 32px var(--shadow),
+          0 2px 8px var(--shadow);
+        position: relative;
+        overflow: hidden;
+        animation: fadeSlideUp 0.8s ease 0.3s both;
+      }
+
+      /* Decorative corner accent */
+      .message-card::before {
+        content: '"';
+        position: absolute;
+        top: -10px;
+        left: 24px;
+        font-family: var(--font-display);
+        font-size: 7rem;
+        line-height: 1;
+        color: var(--honey);
+        opacity: 0.35;
+        pointer-events: none;
+      }
+
+      .message-text {
+        font-family: var(--font-display);
+        font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+        font-weight: 300;
+        line-height: 1.85;
+        color: var(--ink);
+        position: relative;
+        z-index: 1;
+        white-space: pre-wrap; /* preserves line breaks in message */
+      }
+
+      /* ─────────────────────────────────────────────
+       GALLERY SECTION
+    ───────────────────────────────────────────── */
+      .gallery-section {
+        margin-top: 64px;
+        animation: fadeSlideUp 0.8s ease 0.4s both;
+      }
+
+      .section-title {
+        font-family: var(--font-display);
+        font-size: 1.7rem;
+        font-weight: 400;
+        color: var(--warm-brown);
+        margin-bottom: 28px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .section-title span {
+        font-size: 1.3rem;
+      }
+
+      /* Photo grid */
+      .photo-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+
+      @media (min-width: 600px) {
+        .photo-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+      @media (min-width: 820px) {
+        .photo-grid {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+
+      .photo-item {
+        position: relative;
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        aspect-ratio: 1;
+        box-shadow: 0 4px 20px var(--shadow);
+        cursor: pointer;
+        transition:
+          transform var(--transition),
+          box-shadow var(--transition);
+        animation: photoReveal 0.6s ease both;
+      }
+
+      /* Stagger photo reveals */
+      .photo-item:nth-child(1) {
+        animation-delay: 0.45s;
+      }
+      .photo-item:nth-child(2) {
+        animation-delay: 0.52s;
+      }
+      .photo-item:nth-child(3) {
+        animation-delay: 0.59s;
+      }
+      .photo-item:nth-child(4) {
+        animation-delay: 0.66s;
+      }
+      .photo-item:nth-child(5) {
+        animation-delay: 0.73s;
+      }
+      .photo-item:nth-child(6) {
+        animation-delay: 0.8s;
+      }
+      .photo-item:nth-child(7) {
+        animation-delay: 0.87s;
+      }
+      .photo-item:nth-child(8) {
+        animation-delay: 0.94s;
+      }
+
+      @keyframes photoReveal {
+        from {
+          opacity: 0;
+          transform: scale(0.9);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .photo-item:hover {
+        transform: scale(1.04) translateY(-3px);
+        box-shadow: 0 16px 40px var(--shadow-deep);
+        z-index: 2;
+      }
+
+      .photo-item img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform var(--transition);
+      }
+
+      .photo-item:hover img {
+        transform: scale(1.08);
+      }
+
+      /* Golden overlay shimmer on hover */
+      .photo-item::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          135deg,
+          rgba(232, 201, 109, 0.12) 0%,
+          transparent 60%
+        );
+        opacity: 0;
+        transition: opacity var(--transition);
+      }
+      .photo-item:hover::after {
+        opacity: 1;
+      }
+
+      /* Empty gallery state */
+      .empty-gallery {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 56px 24px;
+        background: linear-gradient(145deg, #fffef9, #fef9ed);
+        border: 2px dashed rgba(232, 201, 109, 0.5);
+        border-radius: var(--radius-lg);
+        color: var(--muted);
+      }
+
+      .empty-gallery p:first-child {
+        font-size: 2.5rem;
+        margin-bottom: 12px;
+      }
+
+      .empty-gallery p:last-child {
+        font-family: var(--font-display);
+        font-style: italic;
+        font-size: 1.1rem;
+      }
+
+      /* ─────────────────────────────────────────────
+       LIGHTBOX
+    ───────────────────────────────────────────── */
+      .lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: rgba(44, 36, 22, 0.88);
+        backdrop-filter: blur(6px);
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        animation: fadeIn 0.3s ease;
+      }
+      .lightbox.open {
+        display: flex;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      .lightbox img {
+        max-width: 100%;
+        max-height: 88vh;
+        border-radius: var(--radius-md);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+        animation: scaleIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @keyframes scaleIn {
+        from {
+          transform: scale(0.85);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .lightbox-close {
+        position: absolute;
+        top: 20px;
+        right: 24px;
+        background: rgba(255, 255, 255, 0.15);
+        border: none;
+        color: #fff;
+        font-size: 1.6rem;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+      }
+      .lightbox-close:hover {
+        background: rgba(255, 255, 255, 0.25);
+      }
+
+      /* ─────────────────────────────────────────────
+       FOOTER
+    ───────────────────────────────────────────── */
+      .footer {
+        text-align: center;
+        margin-top: 80px;
+        padding: 32px 0 16px;
+        border-top: 1px solid rgba(232, 201, 109, 0.3);
+        animation: fadeSlideUp 0.8s ease 0.55s both;
+      }
+
+      .footer-text {
+        font-family: var(--font-display);
+        font-style: italic;
+        font-size: 1.05rem;
+        color: var(--muted);
+        letter-spacing: 0.02em;
+      }
+
+      .footer-text strong {
+        color: var(--warm-brown);
+        font-style: normal;
+        font-weight: 600;
+      }
+
+      /* ─────────────────────────────────────────────
+       ERROR STATE
+    ───────────────────────────────────────────── */
+      #error-state {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 80vh;
+        text-align: center;
+        gap: 16px;
+      }
+
+      .error-emoji {
+        font-size: 3.5rem;
+      }
+
+      .error-heading {
+        font-family: var(--font-display);
+        font-size: 2rem;
+        font-weight: 400;
+        color: var(--warm-brown);
+      }
+
+      .error-subtext {
+        color: var(--muted);
+        font-size: 0.95rem;
+        max-width: 320px;
+      }
+
+      /* ─────────────────────────────────────────────
+       SHARED ANIMATION
+    ───────────────────────────────────────────── */
+      @keyframes fadeSlideUp {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* ─────────────────────────────────────────────
+       RESPONSIVE TWEAKS
+    ───────────────────────────────────────────── */
+      @media (max-width: 480px) {
+        .message-card {
+          padding: 32px 24px;
+        }
+        .hero {
+          padding: 40px 0 32px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Decorative background blobs -->
+    <div class="bg-blob bg-blob-1" aria-hidden="true"></div>
+    <div class="bg-blob bg-blob-2" aria-hidden="true"></div>
+
+    <div class="page-wrapper">
+      <!-- LOADING STATE -->
+      <div id="loading">
+        <div class="spinner"></div>
+        <p class="loading-text">Opening your message…</p>
+      </div>
+
+      <!-- ERROR STATE -->
+      <div id="error-state">
+        <p class="error-emoji">🍂</p>
+        <h2 class="error-heading">This page is not available</h2>
+        <p class="error-subtext">
+          We couldn't find a page for this link. Please check the URL or contact
+          your students.
+        </p>
+      </div>
+
+      <!-- MAIN CONTENT -->
+      <div id="main-content">
+        <!-- Hero heading -->
+        <header class="hero">
+          <p class="hero-eyebrow">A tribute from your students</p>
+          <h1 class="hero-heading">Dear <em id="teacher-name">…</em></h1>
+          <span class="hero-emoji">💛</span>
+        </header>
+
+        <!-- Decorative divider -->
+        <div class="divider" aria-hidden="true">
+          <span class="divider-icon">✦</span>
+        </div>
+
+        <!-- Message card -->
+        <section aria-label="Personal message">
+          <div class="message-card">
+            <p class="message-text" id="teacher-message">…</p>
+          </div>
+        </section>
+
+        <!-- Photo gallery -->
+        <section class="gallery-section" aria-label="Photo gallery">
+          <h2 class="section-title"><span>📸</span> Memories</h2>
+          <div class="photo-grid" id="photo-grid">
+            <!-- Photos injected here by JS -->
+          </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+          <p class="footer-text">
+            With love, <strong>your students 💛</strong>
+          </p>
+        </footer>
+      </div>
+      <!-- /#main-content -->
+    </div>
+    <!-- /.page-wrapper -->
+
+    <!-- LIGHTBOX (for full-image view) -->
+    <div
+      class="lightbox"
+      id="lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Photo viewer"
+    >
+      <button class="lightbox-close" id="lightbox-close" aria-label="Close">
+        ✕
+      </button>
+      <img src="" alt="Full size photo" id="lightbox-img" />
+    </div>
+
+    <script>
+      /* ═══════════════════════════════════════════════
+       SUPABASE CONFIGURATION
+       Replace these with your actual project values.
+       Find them in: Supabase Dashboard → Settings → API
+    ═══════════════════════════════════════════════ */
+      const SUPABASE_URL = "https://iuhkkljlvyrdvpeutkhh.supabase.co";
+      const SUPABASE_ANON_KEY =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml1aGtrbGpsdnlyZHZwZXV0a2hoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4OTM1MzMsImV4cCI6MjA4OTQ2OTUzM30.a_2pCFHbrQV-pEOpAwJGXxbi2djF-6JWvqjj074M4X4";
+
+      // Initialise Supabase client (using CDN global)
+      const { createClient } = supabase;
+      const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      /* ═══════════════════════════════════════════════
+       SLUG EXTRACTION
+       Supports both:
+         /t/upreti          (clean URL via Netlify/Vercel redirect)
+         /index.html?t=upreti  (fallback)
+    ═══════════════════════════════════════════════ */
+      function getSlug() {
+        // Try path-based routing first: /t/{slug}
+        const pathMatch = window.location.pathname.match(/\/t\/([^/?#]+)/);
+        if (pathMatch) return pathMatch[1].toLowerCase().trim();
+
+        // Fallback: query param ?t=slug
+        const params = new URLSearchParams(window.location.search);
+        const q = params.get("t");
+        if (q) return q.toLowerCase().trim();
+
+        return null;
+      }
+
+      /* ═══════════════════════════════════════════════
+       UI HELPERS
+    ═══════════════════════════════════════════════ */
+      const $ = (id) => document.getElementById(id);
+
+      function showError() {
+        $("loading").style.display = "none";
+        $("error-state").style.display = "flex";
+      }
+
+      function showContent(teacher, photos) {
+        // Populate teacher name
+        $("teacher-name").textContent = teacher.name;
+        document.title = `For ${teacher.name} 💛`;
+
+        // Populate message (preserves line breaks)
+        $("teacher-message").textContent = teacher.message;
+
+        // Render photo gallery
+        renderGallery(photos);
+
+        // Hide loader, reveal content with animation
+        $("loading").style.display = "none";
+        const content = $("main-content");
+        content.style.display = "block";
+        // Small delay so the CSS transition actually runs
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => content.classList.add("visible"));
+        });
+      }
+
+      /* ═══════════════════════════════════════════════
+       PHOTO GALLERY RENDERER
+    ═══════════════════════════════════════════════ */
+      function renderGallery(photos) {
+        const grid = $("photo-grid");
+
+        if (!photos || photos.length === 0) {
+          grid.innerHTML = `
+          <div class="empty-gallery">
+            <p>📸</p>
+            <p>Photos will be added soon</p>
+          </div>`;
+          return;
+        }
+
+        grid.innerHTML = photos
+          .map(
+            (photo, i) => `
+        <div class="photo-item" data-src="${photo.image_url}" tabindex="0" role="button" aria-label="View photo ${i + 1}">
+          <img
+            src="${photo.image_url}"
+            alt="Memory ${i + 1}"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+      `,
+          )
+          .join("");
+
+        // Attach lightbox listeners
+        grid.querySelectorAll(".photo-item").forEach((item) => {
+          item.addEventListener("click", () => openLightbox(item.dataset.src));
+          item.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ")
+              openLightbox(item.dataset.src);
+          });
+        });
+      }
+
+      /* ═══════════════════════════════════════════════
+       LIGHTBOX
+    ═══════════════════════════════════════════════ */
+      function openLightbox(src) {
+        $("lightbox-img").src = src;
+        $("lightbox").classList.add("open");
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeLightbox() {
+        $("lightbox").classList.remove("open");
+        document.body.style.overflow = "";
+      }
+
+      $("lightbox-close").addEventListener("click", closeLightbox);
+      $("lightbox").addEventListener("click", (e) => {
+        if (e.target === $("lightbox")) closeLightbox();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeLightbox();
+      });
+
+      /* ═══════════════════════════════════════════════
+       MAIN — FETCH DATA & RENDER
+    ═══════════════════════════════════════════════ */
+      async function init() {
+        const slug = getSlug();
+
+        if (!slug) {
+          showError();
+          return;
+        }
+
+        try {
+          // 1️⃣  Fetch teacher record by slug
+          const { data: teacher, error: teacherErr } = await db
+            .from("teachers")
+            .select("*")
+            .eq("slug", slug)
+            .single();
+
+          if (teacherErr || !teacher) {
+            showError();
+            return;
+          }
+
+          // 2️⃣  Fetch photos for this teacher
+          const { data: photos } = await db
+            .from("photos")
+            .select("*")
+            .eq("teacher_id", teacher.id)
+            .order("uploaded_at", { ascending: true });
+
+          // 3️⃣  Render
+          showContent(teacher, photos || []);
+        } catch (err) {
+          console.error("Unexpected error:", err);
+          showError();
+        }
+      }
+
+      // Kick off
+      init();
+    </script>
+  </body>
+</html>

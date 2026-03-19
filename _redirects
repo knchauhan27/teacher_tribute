@@ -1,0 +1,4 @@
+# Netlify _redirects
+# This file enables clean URL routing: /t/{slug} → index.html
+
+/t/*    /index.html    200
